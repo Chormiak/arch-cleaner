@@ -1,4 +1,4 @@
-# Arch Cleaner
+# Arch Cleaner - Feito pelo GPT-6
 
 Ferramenta modular em Bash para manutenção seletiva do Arch Linux.
 
