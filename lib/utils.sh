@@ -38,13 +38,19 @@ log_error() {
 run_logged() {
   local label="$1"
   shift
+
   log_info "$label"
+
   {
     printf '\n$'
     printf ' %q' "$@"
     printf '\n'
   } >> "$RUN_LOG"
-  if "$@" >> "$RUN_LOG" 2>&1; then
+
+  if (
+  set -o pipefail
+  "$@" 2>&1 | tee -a "$RUN_LOG"
+  ); then
     return 0
   else
     local status=$?
@@ -77,7 +83,7 @@ safe_remove_path() {
     /|/home|/root|"$HOME"|"$HOME/"|/var|/usr|/etc)
       log_error "Recusando caminho perigoso: $canonical"
       return 1
-      ;;
+    ;;
   esac
   rm -rf -- "$path"
 }

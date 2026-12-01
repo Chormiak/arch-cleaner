@@ -19,8 +19,7 @@ execute_yay_plan() {
   command_exists yay || return 0
 
   if [[ "$YAY_CLEAN_BUILD_CACHE" == true ]]; then
-    # yay -Sc limpa cache de pacotes não instalados e diretórios de build não necessários.
-    run_logged "Limpando cache do yay (sem usar -Scc)" yay -Sc --noconfirm || true
+    log_warn "Limpeza automática via yay -Sc desativada: ela também interfere no cache do Pacman."
   fi
 
   local dir
