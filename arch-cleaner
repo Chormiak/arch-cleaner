@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+PROJECT_ROOT="$SCRIPT_DIR"
+
+# shellcheck source=lib/utils.sh
+source "$PROJECT_ROOT/lib/utils.sh"
+# shellcheck source=lib/logger.sh
+source "$PROJECT_ROOT/lib/logger.sh"
+# shellcheck source=lib/ui.sh
+source "$PROJECT_ROOT/lib/ui.sh"
+# shellcheck source=config/settings.conf
+source "$PROJECT_ROOT/config/settings.conf"
+# shellcheck source=modules/checks.sh
+source "$PROJECT_ROOT/modules/checks.sh"
+# shellcheck source=modules/pacman.sh
+source "$PROJECT_ROOT/modules/pacman.sh"
+# shellcheck source=modules/yay.sh
+source "$PROJECT_ROOT/modules/yay.sh"
+# shellcheck source=modules/flatpak.sh
+source "$PROJECT_ROOT/modules/flatpak.sh"
+# shellcheck source=modules/system.sh
+source "$PROJECT_ROOT/modules/system.sh"
+
+DRY_RUN=false
+case "${1:-}" in
+  "") ;;
+  --dry-run) DRY_RUN=true ;;
+  -h|--help)
+    cat <<'HELP'
+Uso:
+  ./arch-cleaner.sh
+  ./arch-cleaner.sh --dry-run
+
+--dry-run  Faz as verificações e seleções, mostra o plano, mas não altera o sistema.
+HELP
+    exit 0
+    ;;
+  *)
+    printf 'Argumento desconhecido: %s\n' "$1" >&2
+    exit 2
+    ;;
+esac
+
+main() {
+  init_run
+  print_banner
+
+  if ! preflight_checks; then
+    log_error "Verificações iniciais falharam; não é seguro continuar."
+    finish_run
+    return 1
+  fi
+
+  collect_pacman_plan
+  collect_yay_plan
+  collect_flatpak_plan
+  collect_system_plan
+
+  show_final_plan
+  if ! confirm_final_plan; then
+    log_info "Execução cancelada pelo usuário. Nenhuma limpeza foi aplicada."
+    finish_run
+    return 0
+  fi
+
+  if [[ "$DRY_RUN" == true ]]; then
+    log_info "Dry-run concluído: nenhuma alteração foi realizada."
+    finish_run
+    return "$ERROR_COUNT"
+  fi
+
+  execute_pacman_plan
+  execute_yay_plan
+  execute_flatpak_plan
+  execute_system_plan
+
+  run_integrity_checks
+  print_summary
+  finish_run
+  return "$ERROR_COUNT"
+}
+
+main "$@"
